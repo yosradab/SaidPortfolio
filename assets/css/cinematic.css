@@ -1,0 +1,24 @@
+/* ━━ CINEMATIC LAYER — load AFTER style.css ━━ */
+html { scroll-behavior: auto; }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+/* kill the old card-reveal / recede / containment (they also break pinning) */
+main>section, main>#projects-section, main>#recommendations, footer {
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+  will-change: auto !important;
+  contain: none !important;
+  transition: background .5s;
+}
+
+/* GSAP handles the pinning: no sticky, no spacer heights */
+#proj-sticky, #rec-sticky { position: relative; will-change: auto; transform: none; }
+#proj-scroll, #rec-scroll { height: auto !important; }
+#rec-track { transition: none !important; }
+.rv { transition: none; }
+
+/* experience timeline line draws itself on scroll */
+.timeline::before { transform-origin: top; transform: scaleY(var(--p, 0)); }

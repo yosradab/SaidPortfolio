@@ -129,17 +129,7 @@
     pb.style.width = pct + '%';
   }
 
-  /* ━━ INTERSECTION OBSERVER ━━ */
-  const rvObs = new IntersectionObserver(entries => {
-    entries.forEach(e => {
-      if (e.isIntersecting) {
-        e.target.classList.add('in');
-        e.target.querySelectorAll('.skfill').forEach(b => b.style.width = b.dataset.w + '%');
-      }
-    });
-  }, { threshold: 0.12 });
-  document.querySelectorAll('.rv').forEach(el => rvObs.observe(el));
-
+  /* ━━ EDUCATION CARDS ━━ */
   const eduObs = new IntersectionObserver(entries => {
     entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('in'); });
   }, { threshold: 0.3 });
@@ -167,147 +157,12 @@
     });
   }
 
-  /* ━━ STICKY PROJECTS SCROLL ━━ */
-  const N = 5;
-  const projScroll = document.getElementById('proj-scroll');
-  const projTrack = document.getElementById('proj-track');
-  const projFill = document.getElementById('projFill');
-  const projCur = document.getElementById('projCur');
-  const hints = document.querySelectorAll('.proj-hint');
-  const pslides = document.querySelectorAll('.pslide');
-
-  // Cache hint text references to avoid repeated DOM reads
-  const hintEN = [...hints].filter(h => h.classList.contains('lang-en'));
-  const hintFR = [...hints].filter(h => h.classList.contains('lang-fr'));
-  const hintDE = [...hints].filter(h => h.classList.contains('lang-de'));
-
-  function isMobile() { return window.innerWidth <= 1024; }
-
-  function setupProj() {
-    projScroll.style.height = isMobile() ? '' : (N * window.innerHeight) + 'px';
-  }
-
-  let lastProjIdx = -1;
-
-  function updateProj() {
-    if (isMobile() || document.body.classList.contains('modal-open')) {
-      if (!isMobile()) return;
-      projTrack.style.transform = '';
-      return;
-    }
-    const vh = window.innerHeight;  // cached per call
-    const rect = projScroll.getBoundingClientRect();
-    const headerH = 104;
-    const dwell = vh * 0.5;
-    const scrollable = Math.max(1, projScroll.offsetHeight - (vh - headerH) - dwell);
-    const scrolled = headerH - rect.top;
-    const progress = Math.max(0, Math.min(1, scrolled / scrollable));
-    const tx = progress * (N - 1) * (100 / N);
-
-    projTrack.style.transform = `translateX(-${tx}%)`;
-    if (projFill) projFill.style.width = (progress * 100) + '%';
-    projScrollProgress = progress;
-
-    const idx = Math.min(N - 1, Math.floor(progress * N));
-    if (projCur) projCur.textContent = idx + 1;
-
-    // Update hints only when state changes
-    const atEnd = progress >= 0.99;
-    if (atEnd !== _wasAtEnd) {
-      _wasAtEnd = atEnd;
-      hintEN.forEach(h => { h.textContent = atEnd ? 'End of Selection ⊼' : 'Scroll to explore →'; });
-      hintFR.forEach(h => { h.textContent = atEnd ? 'Fin de Sélection ⊼' : 'Défiler pour explorer →'; });
-      hintDE.forEach(h => { h.textContent = atEnd ? 'Ende der Auswahl ⊼' : 'Scrollen zum Erkunden →'; });
-    }
-
-    // Play/pause videos only when active slide changes
-    if (idx !== lastProjIdx) {
-      lastProjIdx = idx;
-      pslides.forEach((slide, i) => {
-        slide.querySelectorAll('video').forEach(v => {
-          Math.abs(i - idx) <= 1 ? v.play().catch(() => { }) : v.pause();
-        });
-      });
-    }
-  }
-  let _wasAtEnd = false;
-
-  setupProj();
-
-  /* ━━ CARD REVEAL ON SCROLL ━━ */
-  const cardSections = document.querySelectorAll('main > section, main > #projects-section, main > #recommendations, footer');
-  const cardObs = new IntersectionObserver(entries => {
-    entries.forEach(e => {
-      if (e.isIntersecting) { e.target.classList.add('card-visible'); cardObs.unobserve(e.target); }
-    });
-  }, { threshold: 0.06, rootMargin: '-40px 0px' });
-  cardSections.forEach(sec => { if (!sec.classList.contains('card-visible')) cardObs.observe(sec); });
-
-
-  let projScrollProgress = 0;
-  const cardSectionsArr = Array.from(cardSections); // static array for indexed access
-
-  function updateRecede() {
-    if (isMobile()) return;
-    const isDark = document.documentElement.classList.contains('dark');
-    const vh = window.innerHeight;
-
-    // ── PHASE 1: batch all reads (no style writes here) ──
-    const rects = cardSectionsArr.map(sec => sec.getBoundingClientRect());
-
-    // ── PHASE 2: batch all writes ──
-    cardSectionsArr.forEach((sec, i) => {
-      const rect = rects[i];
-      const isProj = sec.id === 'projects-section';
-      const isRec = sec.id === 'recommendations';
-
-      if (isProj) {
-        if (projScrollProgress < 0.99) { sec.style.filter = ''; return; }
-        if (rect.bottom < vh && rect.bottom > 0) {
-          const exitProgress = Math.min(1, 1 - rect.bottom / vh);
-          const scale = 1 - exitProgress * 0.04;
-          sec.style.transform = `translateY(${exitProgress * -24}px) scale(${scale})`;
-          sec.style.filter = isDark ? `brightness(${1 - exitProgress * 0.25})` : '';
-        } else {
-          sec.style.filter = '';
-        }
-        return;
-      }
-
-      if (isRec) {
-        if (recScrollProgress < 0.99) { sec.style.filter = ''; return; }
-        if (rect.bottom < vh && rect.bottom > 0) {
-          const exitProgress = Math.min(1, 1 - rect.bottom / vh);
-          const scale = 1 - exitProgress * 0.04;
-          sec.style.transform = `translateY(${exitProgress * -24}px) scale(${scale})`;
-          sec.style.filter = isDark ? `brightness(${1 - exitProgress * 0.25})` : '';
-        } else {
-          sec.style.filter = '';
-        }
-        return;
-      }
-
-      if (rect.top < 0 && rect.bottom > 0) {
-        const exitProgress = Math.min(1, Math.abs(rect.top) / (rect.height * 0.5));
-        const scale = 1 - exitProgress * 0.04;
-        sec.style.transform = `translateY(${exitProgress * -24}px) scale(${scale})`;
-        sec.style.filter = isDark ? `brightness(${1 - exitProgress * 0.25})` : '';
-      } else if (rect.top >= 0) {
-        sec.style.filter = '';
-        sec.style.transform = '';
-      }
-    });
-  }
-
-
+  /* Scroll-driven motion (projects, recommendations, reveals) now lives in cinematic.js */
   let scrollRAF = null;
   window.addEventListener('scroll', () => {
     if (scrollRAF) return;
     scrollRAF = requestAnimationFrame(() => {
       onScroll();
-      updateProj();
-      updateRec();
-      updateRecede();
       updateNavActive();
       scrollRAF = null;
     });
@@ -317,13 +172,7 @@
   let resizeTimer = null;
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => {
-      setupProj();
-      setupRec();
-      updateProj();
-      updateRec();
-      updateNavActive();
-    }, 120);
+    resizeTimer = setTimeout(updateNavActive, 120);
   });
 
   /* ━━ LANGUAGE ━━ */
@@ -338,7 +187,6 @@
     }
     document.documentElement.classList.toggle('fr', lang === 'fr');
     document.documentElement.classList.toggle('de', lang === 'de');
-    _wasAtEnd = !_wasAtEnd; // force hint refresh on next updateProj
   });
 
   /* ━━ THEME ━━ */
@@ -372,8 +220,6 @@
     const canvas = document.getElementById('particles-canvas');
     if (!canvas) return;
     // Respect prefers-reduced-motion: don't run the particle field at all.
-    // The canvas is also hidden via CSS for this case; skipping the JS too
-    // avoids burning CPU/battery on a hidden element.
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const ctx = canvas.getContext('2d');
     let W, H, pts = [];
@@ -381,6 +227,10 @@
     const resize = () => { W = canvas.width = canvas.offsetWidth; H = canvas.height = canvas.offsetHeight; };
     resize();
     window.addEventListener('resize', resize);
+
+    // Pause the animation loop while the hero is offscreen
+    let heroVisible = true;
+    new IntersectionObserver(e => { heroVisible = e[0].isIntersecting; }).observe(document.getElementById('hero'));
 
     const palette = [
       [75, 126, 255],
@@ -401,21 +251,20 @@
         r: Math.random() * 1.6 + .5,
         col,
         pulse: Math.random() * Math.PI * 2,
-        // Pre-compute fill / glow colour strings (static per particle)
         fillStyle: `rgba(${col[0]},${col[1]},${col[2]},0.65)`,
         glowStyle: `rgba(${col[0]},${col[1]},${col[2]},0.15)`,
       });
     }
 
     const MAX_D = 130;
-    const MAX_D2 = MAX_D * MAX_D; // 16900 — avoid sqrt unless needed
+    const MAX_D2 = MAX_D * MAX_D;
 
     let tick = 0;
     function drawParticles() {
+      if (!heroVisible) { requestAnimationFrame(drawParticles); return; }
       tick++;
       ctx.clearRect(0, 0, W, H);
 
-      // Move & draw dots
       for (let i = 0; i < pts.length; i++) {
         const p = pts[i];
         p.x += p.vx; p.y += p.vy;
@@ -435,17 +284,15 @@
         ctx.stroke();
       }
 
-      // Draw connections — skip sqrt until we know d² is close enough
       for (let i = 0; i < pts.length; i++) {
         for (let j = i + 1; j < pts.length; j++) {
           const dx = pts[i].x - pts[j].x;
           const dy = pts[i].y - pts[j].y;
           const d2 = dx * dx + dy * dy;
-          if (d2 >= MAX_D2) continue;        // early exit — no sqrt needed
+          if (d2 >= MAX_D2) continue;
 
           const d = Math.sqrt(d2);
           const alpha = 0.18 * (1 - d / MAX_D);
-          // Fast integer blend via right-shift
           const [r1, g1, b1] = pts[i].col;
           const [r2, g2, b2] = pts[j].col;
           const mr = (r1 + r2) >> 1;
@@ -505,115 +352,6 @@
     }, { threshold: 0.5 });
     obs.observe(bar);
   })();
-
-  /* ━━ RECOMMENDATIONS — SCROLL-DRIVEN POST-IT BOARD (same technique as Selected Works) ━━ */
-  const RN = 4;
-  const recScroll = document.getElementById('rec-scroll');
-  const recTrack = document.getElementById('rec-track');
-  const recFill = document.getElementById('recFill');
-  const recCur = document.getElementById('recCur');
-  const recHints = document.querySelectorAll('.rec-hint');
-  const recSlides = document.querySelectorAll('.rec-slide');
-
-  const recHintEN = [...recHints].filter(h => h.classList.contains('lang-en'));
-  const recHintFR = [...recHints].filter(h => h.classList.contains('lang-fr'));
-  const recHintDE = [...recHints].filter(h => h.classList.contains('lang-de'));
-
-  let recScrollProgress = 0;
-  let recFrozen = false;
-
-  function setupRec() {
-    if (!recScroll) return;
-    recScroll.style.height = isMobile() ? '' : (RN * window.innerHeight) + 'px';
-  }
-
-  let lastRecIdx = -1;
-  let _recWasAtEnd = false;
-
-  function updateRec() {
-    if (!recScroll || !recTrack) return;
-    if (isMobile() || document.body.classList.contains('modal-open')) {
-      if (!isMobile()) return;
-      recTrack.style.transform = '';
-      recSlides.forEach(s => s.querySelectorAll('.postit').forEach(p => p.classList.add('is-active')));
-      return;
-    }
-    const vh = window.innerHeight;
-    const rect = recScroll.getBoundingClientRect();
-    const headerH = 104;
-    const dwell = vh * 0.5;
-    // Small end offset so the page finishes shortly after the final card appears
-    const endOffset = vh * 0.12; // tweak this value to control how much extra scroll remains
-    const scrollable = Math.max(1, recScroll.offsetHeight - (vh - headerH) - dwell - endOffset);
-    const scrolled = headerH - rect.top;
-    const progress = Math.max(0, Math.min(1, scrolled / scrollable));
-
-    // Freeze behaviour: once we reach the end (last card fully visible), stop moving the track
-    if (progress >= 0.99) {
-      recFrozen = true;
-    } else {
-      recFrozen = false;
-    }
-
-    // Calculate translation in pixels so the final position aligns with the track width
-    const recSticky = document.getElementById('rec-sticky');
-    const containerWidth = recSticky ? recSticky.clientWidth : window.innerWidth;
-    const maxTx = Math.max(0, recTrack.scrollWidth - containerWidth);
-    const txPx = recFrozen ? maxTx : progress * maxTx;
-
-    recTrack.style.transform = `translateX(-${txPx}px)`;
-    if (recFill) recFill.style.width = (recFrozen ? 100 : (progress * 100)) + '%';
-    recScrollProgress = recFrozen ? 1 : progress;
-
-    const idx = recFrozen ? RN - 1 : Math.min(RN - 1, Math.floor(progress * RN));
-    if (recCur) recCur.textContent = idx + 1;
-
-    const atEnd = recFrozen;
-    if (atEnd !== _recWasAtEnd) {
-      _recWasAtEnd = atEnd;
-      recHintEN.forEach(h => { h.textContent = atEnd ? 'End of Selection ⊼' : 'Scroll to explore →'; });
-      recHintFR.forEach(h => { h.textContent = atEnd ? 'Fin de Sélection ⊼' : 'Défiler pour explorer →'; });
-      recHintDE.forEach(h => { h.textContent = atEnd ? 'Ende der Auswahl ⊼' : 'Scrollen zum Erkunden →'; });
-      // Toggle CSS class to trigger end animation
-      if (recTrack) {
-        recTrack.classList.toggle('rec-end', atEnd);
-      }
-    }
-
-    if (idx !== lastRecIdx) {
-      lastRecIdx = idx;
-      recSlides.forEach((slide, i) => {
-        const posts = slide.querySelectorAll('.postit');
-        posts.forEach((p, j) => {
-          // On desktop only the first postit in the active slide is highlighted.
-          const shouldActive = i === idx && j === 0;
-          p.classList.toggle('is-active', shouldActive);
-          // add a small pop animation when becoming active
-          if (shouldActive) {
-            p.classList.remove('rec-pop');
-            // force reflow then add class to retrigger animation
-            void p.offsetWidth;
-            p.classList.add('rec-pop');
-          } else {
-            p.classList.remove('rec-pop');
-          }
-        });
-      });
-    }
-  }
-
-  setupRec();
-  // Initialize recommendation board state on load
-  updateRec();
-
-  // Debug: for desktop preview, forcer la première postit en active
-  if (!isMobile() && recSlides && recSlides.length) {
-    recSlides.forEach((slide, i) => {
-      slide.querySelectorAll('.postit').forEach((p, j) => {
-        p.classList.toggle('is-active', i === 0 && j === 0);
-      });
-    });
-  }
 
   /* ━━ CONTACT FORM (EmailJS) ━━ */
   const contactForm = document.getElementById('contact-form');
