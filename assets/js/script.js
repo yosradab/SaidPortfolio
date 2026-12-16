@@ -187,7 +187,19 @@
     }
     document.documentElement.classList.toggle('fr', lang === 'fr');
     document.documentElement.classList.toggle('de', lang === 'de');
+    document.documentElement.lang = lang;
+    applyAttrLang();
   });
+
+  /* Translate placeholders and tooltips (cannot use .lang-xx spans) */
+  function applyAttrLang() {
+    document.querySelectorAll('[data-ph-' + lang + ']').forEach(el => {
+      el.setAttribute('placeholder', el.getAttribute('data-ph-' + lang));
+    });
+    document.querySelectorAll('[data-title-' + lang + ']').forEach(el => {
+      el.setAttribute('title', el.getAttribute('data-title-' + lang));
+    });
+  }
 
   /* ━━ THEME ━━ */
   let dark = false;
